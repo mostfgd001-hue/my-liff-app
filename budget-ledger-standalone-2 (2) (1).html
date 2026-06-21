@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>สมุดบัญชี เงินเดือน-รายจ่าย</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Chonburi&family=Sarabun:wght@400;500;600;700&family=Courier+Prime:wght@400;700&display=swap');
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #EDE6D3; }
+
+  .bl-root {
+    --ink: #1B2A4A;
+    --paper: #F6F1E4;
+    --paper-line: #E1D7BC;
+    --gold: #B08D45;
+    --gold-light: #D8B975;
+    --text: #2A2A28;
+    --muted: #837B68;
+    font-family: 'Sarabun', sans-serif;
+    color: var(--text);
+    background: #EDE6D3;
+    min-height: 100vh;
+    padding: 18px 12px 32px;
+  }
+  .bl-wrap { max-width: 440px; margin: 0 auto; }
+
+  .bl-header { background: var(--ink); color: var(--paper); border-radius: 6px 6px 0 0; padding: 20px 18px 22px; position: relative; overflow: hidden; }
+  .bl-header::after { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(246,241,228,0.18); border-radius: 3px; pointer-events: none; }
+  .bl-eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-light); font-weight: 600; margin: 0 0 6px; }
+  .bl-title { font-family: 'Chonburi', serif; font-size: 18px; margin: 0 0 14px; line-height: 1.35; }
+  .bl-balance-label { font-size: 12px; color: rgba(246,241,228,0.75); margin: 0 0 2px; }
+  .bl-balance { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 32px; margin: 0; }
+  .bl-balance.neg { color: #E8A99F; }
+
+  .bl-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 16px; background: rgba(246,241,228,0.15); }
+  .bl-bar span { height: 100%; display: block; }
+  .bl-legend { display: flex; gap: 12px; margin-top: 8px; font-size: 10.5px; color: rgba(246,241,228,0.8); flex-wrap: wrap; }
+  .bl-legend .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+
+  .bl-card { background: var(--paper); border: 1px solid var(--paper-line); border-top: none; padding: 2px 14px 4px;
+    background-image: repeating-linear-gradient(to bottom, transparent, transparent 41px, var(--paper-line) 42px); }
+  .bl-row { display: flex; align-items: center; gap: 8px; padding: 11px 0; }
+  .bl-idx { font-family: 'Courier Prime', monospace; font-size: 11px; color: var(--muted); width: 14px; flex-shrink: 0; }
+  .bl-row-main { flex: 1; min-width: 0; }
+  .bl-row-label { font-size: 12.5px; font-weight: 600; margin: 0 0 4px; display: flex; align-items: center; }
+  .bl-row-running { font-family: 'Courier Prime', monospace; font-size: 10.5px; color: var(--muted); margin: 0; }
+  .bl-sign { font-family: 'Courier Prime', monospace; font-weight: 700; width: 12px; text-align: center; flex-shrink: 0; }
+  .bl-sign.pos { color: var(--ink); }
+  .bl-sign.neg { color: var(--muted); }
+
+  .bl-input-wrap { display: flex; align-items: center; border-bottom: 1.5px solid var(--ink); width: 92px; flex-shrink: 0; }
+  .bl-input-wrap span { font-size: 11px; color: var(--muted); margin: 0 3px; }
+  .bl-input { font-family: 'Courier Prime', monospace; font-size: 13px; border: none; background: transparent; outline: none; width: 100%; text-align: right; color: var(--text); padding: 2px 0; }
+
+  .bl-modes { display: inline-flex; gap: 4px; margin-left: 6px; }
+  .bl-mode-btn { font-family: 'Sarabun', sans-serif; font-size: 10px; border: 1px solid var(--ink); background: transparent; color: var(--ink); padding: 1px 6px; border-radius: 9px; cursor: pointer; }
+  .bl-mode-btn.active { background: var(--ink); color: var(--paper); }
+
+  .bl-days-card { background: var(--paper); border: 1px solid var(--paper-line); border-top: none; border-radius: 0 0 6px 6px; padding: 10px 14px 14px; }
+  .bl-days-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+  .bl-days-input { font-family: 'Courier Prime', monospace; width: 42px; text-align: center; border: none; border-bottom: 1.5px solid var(--ink); background: transparent; font-size: 13px; color: var(--text); }
+
+  .bl-results { display: flex; gap: 10px; margin-top: 14px; }
+  .bl-daily { flex: 1; min-width: 0; background: var(--paper); border: 1px solid var(--paper-line); border-radius: 6px; padding: 14px; }
+  .bl-daily-label { font-size: 11px; color: var(--muted); margin: 0 0 4px; }
+  .bl-daily-amount { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 23px; color: var(--ink); margin: 0; }
+  .bl-daily-sub { font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+
+  .bl-stamp-box { width: 102px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--paper); border: 1px solid var(--paper-line); border-radius: 6px; }
+  .bl-stamp { width: 78px; height: 78px; border-radius: 50%; border: 2.5px solid currentColor; display: flex; align-items: center; justify-content: center; transform: rotate(-9deg); mix-blend-mode: multiply; opacity: 0.88; position: relative; color: #2F6B3C; }
+  .bl-stamp::before { content: ""; position: absolute; inset: 5px; border: 1px solid currentColor; border-radius: 50%; }
+  .bl-stamp-text { font-family: 'Chonburi', serif; font-size: 12px; text-align: center; line-height: 1.15; padding: 0 6px; }
+
+  .bl-note { background: var(--paper); border: 1px solid var(--paper-line); border-radius: 6px; margin-top: 10px; padding: 13px 14px; font-size: 12px; line-height: 1.65; color: var(--text); }
+  .bl-note b { color: var(--ink); }
+  .bl-note.warn { background: #F3E7DC; border-color: #E3C8AE; }
+
+  .bl-footer { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 0 2px; }
+  .bl-footer-text { font-size: 10px; color: #9C9482; }
+  .bl-footer-actions { display: flex; gap: 14px; }
+  .bl-textbtn { font-size: 11px; color: var(--muted); background: none; border: none; cursor: pointer; padding: 4px 0; font-family: 'Sarabun', sans-serif; }
+  .bl-textbtn.confirm { color: #A8342B; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="bl-root">
+  <div class="bl-wrap">
+
+    <div class="bl-header">
+      <p class="bl-eyebrow">สมุดบัญชี · รายเดือน</p>
+      <h1 class="bl-title">เงินเดือนเข้า แล้วเหลือใช้เท่าไหร่</h1>
+      <p class="bl-balance-label">คงเหลือใช้จ่ายได้ (หลังหักทุกอย่าง)</p>
+      <p class="bl-balance" id="balance-amount">฿0</p>
+
+      <div class="bl-bar">
+        <span id="bar-expenses" style="width:0%; background:#8A8270;"></span>
+        <span id="bar-savings" style="width:0%; background:#B08D45;"></span>
+        <span id="bar-remaining" style="width:0%; background:#E8E1CC;"></span>
+      </div>
+      <div class="bl-legend">
+        <span><span class="dot" style="background:#8A8270;"></span><span id="leg-expenses">รายจ่าย ฿0</span></span>
+        <span><span class="dot" style="background:#B08D45;"></span><span id="leg-savings">ออม ฿0</span></span>
+        <span><span class="dot" style="background:#E8E1CC;"></span><span id="leg-remaining">เหลือ ฿0</span></span>
+      </div>
+    </div>
+
+    <div class="bl-card">
+      <div class="bl-row">
+        <span class="bl-idx">01</span>
+        <div class="bl-row-main">
+          <p class="bl-row-label">เงินเดือนเข้า</p>
+          <p class="bl-row-running" id="run-salary">คงเหลือ ฿0</p>
+        </div>
+        <span class="bl-sign pos">+</span>
+        <div class="bl-input-wrap"><span>฿</span><input class="bl-input" id="in-salary" type="number" inputmode="decimal" aria-label="เงินเดือน" /></div>
+      </div>
+
+      <div class="bl-row">
+        <span class="bl-idx">02</span>
+        <div class="bl-row-main">
+          <p class="bl-row-label">ค่าห้อง</p>
+          <p class="bl-row-running" id="run-rent">คงเหลือ ฿0</p>
+        </div>
+        <span class="bl-sign neg">–</span>
+        <div class="bl-input-wrap"><span>฿</span><input class="bl-input" id="in-rent" type="number" inputmode="decimal" aria-label="ค่าห้อง" /></div>
+      </div>
+
+      <div class="bl-row">
+        <span class="bl-idx">03</span>
+        <div class="bl-row-main">
+          <p class="bl-row-label">ค่าเน็ต</p>
+          <p class="bl-row-running" id="run-internet">คงเหลือ ฿0</p>
+        </div>
+        <span class="bl-sign neg">–</span>
+        <div class="bl-input-wrap"><span>฿</span><input class="bl-input" id="in-internet" type="number" inputmode="decimal" aria-label="ค่าเน็ต" /></div>
+      </div>
+
+      <div class="bl-row">
+        <span class="bl-idx">04</span>
+        <div class="bl-row-main">
+          <p class="bl-row-label">ค่าน้ำมันรถ</p>
+          <p class="bl-row-running" id="run-fuel">คงเหลือ ฿0</p>
+        </div>
+        <span class="bl-sign neg">–</span>
+        <div class="bl-input-wrap"><span>฿</span><input class="bl-input" id="in-fuel" type="number" inputmode="decimal" aria-label="ค่าน้ำมันรถ" /></div>
+      </div>
+
+      <div class="bl-row">
+        <span class="bl-idx">05</span>
+        <div class="bl-row-main">
+          <p class="bl-row-label">ค่ากิน (ประมาณ/เดือน)</p>
+          <p class="bl-row-running" id="run-food">คงเหลือ ฿0</p>
+        </div>
+        <span class="bl-sign neg">–</span>
+        <div class="bl-input-wrap"><span>฿</span><input class="bl-input" id="in-food" type="number" inputmode="decimal" aria-label="ค่ากิน" /></div>
+      </div>
+
+      <div class="bl-row">
+        <span class="bl-idx">06</span>
+        <div class="bl-row-main">
+          <p class="bl-row-label">เงินออม
+            <span class="bl-modes">
+              <button type="button" class="bl-mode-btn" data-mode-btn="fixed">บาท</button>
+              <button type="button" class="bl-mode-btn" data-mode-btn="percent">%</button>
+            </span>
+          </p>
+          <p class="bl-row-running" id="run-savings">คงเหลือ ฿0</p>
+        </div>
+        <span class="bl-sign neg">–</span>
+        <div class="bl-input-wrap">
+          <span id="savings-unit-prefix">฿</span>
+          <input class="bl-input" id="in-savings" type="number" inputmode="decimal" aria-label="เงินออม" />
+          <span id="savings-unit-suffix" style="display:none;">%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bl-days-card">
+      <div class="bl-days-row">
+        <span>หารงบใช้จ่ายต่อวันจาก</span>
+        <span><input class="bl-days-input" id="in-days" type="number" aria-label="จำนวนวัน" /> วัน</span>
+      </div>
+    </div>
+
+    <div class="bl-results">
+      <div class="bl-daily">
+        <p class="bl-daily-label">งบใช้จ่ายต่อวัน</p>
+        <p class="bl-daily-amount" id="daily-amount">฿0</p>
+        <p class="bl-daily-sub" id="daily-sub">—</p>
+      </div>
+      <div class="bl-stamp-box">
+        <div class="bl-stamp" id="stamp">
+          <span class="bl-stamp-text" id="stamp-text">ปลอดภัย</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bl-note" id="note">—</div>
+
+    <div class="bl-footer">
+      <span class="bl-footer-text">บันทึกในอุปกรณ์นี้อัตโนมัติ — ไม่ส่งข้อมูลขึ้นเน็ต</span>
+      <div class="bl-footer-actions">
+        <button class="bl-textbtn" id="export-btn">สำรองข้อมูล</button>
+        <button class="bl-textbtn" id="import-btn">นำเข้า</button>
+        <button class="bl-textbtn" id="reset-btn">ล้างข้อมูล</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  var STORAGE_KEY = 'budget-ledger-v1';
+
+  function getDefaultDays() {
+    var now = new Date();
+    return String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+  }
+
+  function defaults() {
+    return {
+      salary: '15000', rent: '3500', internet: '400', fuel: '1200', food: '4000',
+      savingsMode: 'fixed', savingsValue: '1500', days: getDefaultDays()
+    };
+  }
+
+  function loadData() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        var merged = defaults();
+        for (var k in parsed) { merged[k] = parsed[k]; }
+        return merged;
+      }
+    } catch (e) {}
+    return defaults();
+  }
+
+  var data = loadData();
+  var saveTimer = null;
+
+  function saveData() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveData, 400);
+  }
+
+  function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  function baht(n) { return Math.round(n).toLocaleString('th-TH'); }
+
+  function calculate() {
+    var salary = num(data.salary), rent = num(data.rent), internet = num(data.internet),
+        fuel = num(data.fuel), food = num(data.food), days = Math.max(1, num(data.days));
+
+    var totalExpenses = rent + internet + fuel + food;
+    var savingsAmount = data.savingsMode === 'percent' ? (salary * num(data.savingsValue)) / 100 : num(data.savingsValue);
+
+    var r1 = salary, r2 = r1 - rent, r3 = r2 - internet, r4 = r3 - fuel, r5 = r4 - food;
+    var remaining = r5 - savingsAmount;
+
+    var dailyBudget = remaining > 0 ? remaining / days : 0;
+    var bufferPct = salary > 0 ? (remaining / salary) * 100 : 0;
+    var marginPct = totalExpenses > 0 ? (remaining / totalExpenses) * 100 : 0;
+
+    var level = 'green', label = 'ปลอดภัย';
+    if (remaining < 0) { level = 'red'; label = 'ติดลบ'; }
+    else if (bufferPct < 5) { level = 'red'; label = 'เสี่ยงสูง'; }
+    else if (bufferPct < 15) { level = 'amber'; label = 'ระวัง'; }
+
+    var expensesPct = salary > 0 ? Math.min(100, (totalExpenses / salary) * 100) : 0;
+    var savingsPct = salary > 0 ? Math.min(100 - expensesPct, (savingsAmount / salary) * 100) : 0;
+    var remainingPct = Math.max(0, 100 - expensesPct - savingsPct);
+
+    return {
+      days: days, totalExpenses: totalExpenses, savingsAmount: savingsAmount,
+      rows: [r1, r2, r3, r4, r5, remaining], remaining: remaining,
+      dailyBudget: dailyBudget, marginPct: marginPct, level: level, label: label,
+      expensesPct: expensesPct, savingsPct: savingsPct, remainingPct: remainingPct
+    };
+  }
+
+  var colors = { green: '#2F6B3C', amber: '#B8862B', red: '#A8342B' };
+  var runIds = ['run-salary', 'run-rent', 'run-internet', 'run-fuel', 'run-food', 'run-savings'];
+
+  function render() {
+    var c = calculate();
+
+    var balEl = document.getElementById('balance-amount');
+    balEl.textContent = '฿' + baht(c.remaining);
+    balEl.classList.toggle('neg', c.remaining < 0);
+
+    document.getElementById('bar-expenses').style.width = c.expensesPct + '%';
+    document.getElementById('bar-savings').style.width = c.savingsPct + '%';
+    document.getElementById('bar-remaining').style.width = c.remainingPct + '%';
+
+    document.getElementById('leg-expenses').textContent = 'รายจ่าย ฿' + baht(c.totalExpenses);
+    document.getElementById('leg-savings').textContent = 'ออม ฿' + baht(c.savingsAmount);
+    document.getElementById('leg-remaining').textContent = 'เหลือ ฿' + baht(Math.max(0, c.remaining));
+
+    for (var i = 0; i < runIds.length; i++) {
+      document.getElementById(runIds[i]).textContent = 'คงเหลือ ฿' + baht(c.rows[i]);
+    }
+
+    document.getElementById('daily-amount').textContent = c.remaining > 0 ? '฿' + baht(c.dailyBudget) : '฿0';
+    document.getElementById('daily-sub').textContent = c.remaining > 0
+      ? '฿' + baht(c.remaining) + ' ÷ ' + c.days + ' วัน'
+      : 'ไม่มีเงินเหลือให้แบ่ง';
+
+    document.getElementById('stamp').style.color = colors[c.level];
+    document.getElementById('stamp-text').textContent = c.label;
+
+    var noteEl = document.getElementById('note');
+    noteEl.classList.toggle('warn', c.level === 'red');
+    if (c.remaining < 0) {
+      noteEl.innerHTML = 'ตอนนี้รายจ่าย + เงินออม มากกว่าเงินเดือนอยู่ <b>฿' + baht(Math.abs(c.remaining)) + '</b> ต่อเดือน ลองลดค่ากินหรือเงินออมลงก่อน';
+    } else {
+      noteEl.innerHTML = 'ค่าใช้จ่ายผันแปร (น้ำมัน/กิน/เน็ต) เพิ่มขึ้นได้อีกไม่เกิน <b>' + c.marginPct.toFixed(0) + '%</b> ก่อนเงินจะหมดเดือน — ตัวเลขนี้คือ "กันชน" ที่มีอยู่ตอนนี้';
+    }
+
+    document.getElementById('savings-unit-prefix').style.display = data.savingsMode === 'percent' ? 'none' : 'inline';
+    document.getElementById('savings-unit-suffix').style.display = data.savingsMode === 'percent' ? 'inline' : 'none';
+
+    var modeBtns = document.querySelectorAll('[data-mode-btn]');
+    for (var j = 0; j < modeBtns.length; j++) {
+      modeBtns[j].classList.toggle('active', modeBtns[j].getAttribute('data-mode-btn') === data.savingsMode);
+    }
+  }
+
+  function setInputValues() {
+    document.getElementById('in-salary').value = data.salary;
+    document.getElementById('in-rent').value = data.rent;
+    document.getElementById('in-internet').value = data.internet;
+    document.getElementById('in-fuel').value = data.fuel;
+    document.getElementById('in-food').value = data.food;
+    document.getElementById('in-savings').value = data.savingsValue;
+    document.getElementById('in-days').value = data.days;
+  }
+
+  function bindInput(id, field) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', function () {
+      data[field] = el.value;
+      scheduleSave();
+      render();
+    });
+  }
+
+  setInputValues();
+  bindInput('in-salary', 'salary');
+  bindInput('in-rent', 'rent');
+  bindInput('in-internet', 'internet');
+  bindInput('in-fuel', 'fuel');
+  bindInput('in-food', 'food');
+  bindInput('in-savings', 'savingsValue');
+  bindInput('in-days', 'days');
+
+  var modeButtons = document.querySelectorAll('[data-mode-btn]');
+  for (var m = 0; m < modeButtons.length; m++) {
+    modeButtons[m].addEventListener('click', function (e) {
+      data.savingsMode = e.currentTarget.getAttribute('data-mode-btn');
+      scheduleSave();
+      render();
+    });
+  }
+
+  // backup / restore / reset
+  var resetConfirming = false;
+  var resetTimer = null;
+  var resetBtn = document.getElementById('reset-btn');
+
+  resetBtn.addEventListener('click', function () {
+    if (!resetConfirming) {
+      resetConfirming = true;
+      resetBtn.textContent = 'กดอีกครั้งเพื่อล้างข้อมูล';
+      resetBtn.classList.add('confirm');
+      resetTimer = setTimeout(function () {
+        resetConfirming = false;
+        resetBtn.textContent = 'ล้างข้อมูล';
+        resetBtn.classList.remove('confirm');
+      }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetConfirming = false;
+    resetBtn.textContent = 'ล้างข้อมูล';
+    resetBtn.classList.remove('confirm');
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    data = defaults();
+    setInputValues();
+    render();
+  });
+
+  document.getElementById('export-btn').addEventListener('click', function () {
+    var json = JSON.stringify(data);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(json).then(function () {
+        alert('คัดลอกข้อมูลสำรองแล้ว เก็บไว้ในโน้ตหรือที่ไหนก็ได้ ไว้กดนำเข้าทีหลัง');
+      }, function () {
+        prompt('คัดลอกข้อความนี้เก็บไว้:', json);
+      });
+    } else {
+      prompt('คัดลอกข้อความนี้เก็บไว้:', json);
+    }
+  });
+
+  document.getElementById('import-btn').addEventListener('click', function () {
+    var text = prompt('วางข้อมูลสำรองที่คัดลอกไว้ที่นี่:');
+    if (!text) return;
+    try {
+      var parsed = JSON.parse(text);
+      var merged = defaults();
+      for (var k in parsed) { merged[k] = parsed[k]; }
+      data = merged;
+      setInputValues();
+      saveData();
+      render();
+      alert('นำเข้าข้อมูลสำเร็จ');
+    } catch (e) {
+      alert('ข้อมูลไม่ถูกต้อง ลองตรวจสอบอีกครั้ง');
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
